@@ -1,0 +1,52 @@
+#!/bin/bash
+set -e
+
+print=''
+no_rehash=''
+shell=''
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -) print=1 ;;
+    --no-rehash) no_rehash=1 ;;
+    bash|zsh) shell="$1" ;;
+    *) ;;
+  esac
+  shift
+done
+
+[ -n "$shell" ] || shell="${SHELL##*/}"
+
+if [ -z "$print" ]; then
+  cat <<TXT
+# Run this in your shell profile:
+eval "\$($(command -v rustenv) init - --no-rehash $shell)"
+TXT
+  exit 0
+fi
+
+mkdir -p "$RUSTENV_ROOT/shims" "$RUSTENV_ROOT/versions"
+
+cat <<EOS
+export PATH="$RUSTENV_ROOT/shims:\$PATH"
+export RUSTENV_SHELL=$shell
+rustenv() {
+  local command
+  command="\${1:-}"
+  if [ "\$#" -gt 0 ]; then
+    shift
+  fi
+  case "\$command" in
+    shell)
+      eval "\$(command rustenv sh-shell \$@)"
+      ;;
+    *)
+      command rustenv "\$command" "\$@"
+      ;;
+  esac
+}
+EOS
+
+if [ -z "$no_rehash" ]; then
+  echo 'command rustenv rehash 2>/dev/null'
+fi

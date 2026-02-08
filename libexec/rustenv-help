@@ -1,0 +1,34 @@
+#!/bin/bash
+set -e
+
+if [ "${1:-}" = "--usage" ]; then
+  shift
+  case "${1:-}" in
+    local) echo "Usage: rustenv local <version> | rustenv local --unset" ;;
+    global) echo "Usage: rustenv global <version>" ;;
+    version) echo "Usage: rustenv version" ;;
+    versions) echo "Usage: rustenv versions [--bare]" ;;
+    which) echo "Usage: rustenv which <command>" ;;
+    exec) echo "Usage: rustenv exec <command> [args...]" ;;
+    rehash) echo "Usage: rustenv rehash" ;;
+    init) echo "Usage: rustenv init [-|--no-rehash] [bash|zsh]" ;;
+    *) echo "Usage: rustenv <command> [args...]" ;;
+  esac
+  exit 0
+fi
+
+cat <<'TXT'
+Usage: rustenv <command> [<args>...]
+
+Commands:
+  init       Configure shell integration
+  rehash     Regenerate shims
+  versions   List installed Rust toolchains
+  version    Show selected version and origin
+  local      Set local version in .rust-version
+  global     Set global version in $RUSTENV_ROOT/version
+  shell      Set shell version (requires init integration)
+  which      Show executable path for a command
+  exec       Run command with selected version
+  root       Show rustenv root directory
+TXT

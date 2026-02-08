@@ -1,0 +1,80 @@
+#!/bin/bash
+set -e
+
+if [ "${1:-}" = "--debug" ]; then
+  export RUSTENV_DEBUG=1
+  shift
+fi
+
+if [ -n "${RUSTENV_DEBUG:-}" ]; then
+  export PS4='+(${BASH_SOURCE}:${LINENO}): ${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
+  set -x
+fi
+
+abort() {
+  { if [ "$#" -eq 0 ]; then cat -; else echo "rustenv: $*"; fi; } >&2
+  exit 1
+}
+
+libexec_dir="${BASH_SOURCE:-$0}"
+libexec_dir="${libexec_dir%/*}/../libexec"
+libexec_dir="$(cd "$libexec_dir" && pwd)"
+
+if [ -z "${RUSTENV_ROOT:-}" ]; then
+  checkout_root="${libexec_dir%/*}"
+  if [ -d "$checkout_root/.git" ] || git -C "$checkout_root" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    RUSTENV_ROOT="$checkout_root"
+  else
+    RUSTENV_ROOT="${HOME}/.rustenv"
+  fi
+else
+  RUSTENV_ROOT="${RUSTENV_ROOT%/}"
+fi
+export RUSTENV_ROOT
+
+if [ -z "${RUSTENV_DIR:-}" ]; then
+  RUSTENV_DIR="$PWD"
+else
+  case "$RUSTENV_DIR" in
+    /*) ;;
+    *) RUSTENV_DIR="$PWD/$RUSTENV_DIR" ;;
+  esac
+  cd "$RUSTENV_DIR" 2>/dev/null || abort "cannot change working directory to \`$RUSTENV_DIR'"
+  RUSTENV_DIR="$PWD"
+  cd "$OLDPWD"
+fi
+export RUSTENV_DIR
+
+[ -n "${RUSTENV_ORIG_PATH:-}" ] || export RUSTENV_ORIG_PATH="$PATH"
+
+export PATH="${libexec_dir}:$PATH"
+
+command="${1:-}"
+case "$command" in
+  "")
+    { rustenv---version; rustenv-help; } | abort
+    ;;
+  -v|--version)
+    exec rustenv---version
+    ;;
+  -h|--help)
+    exec rustenv-help
+    ;;
+  *)
+    command_path="$(command -v "rustenv-$command" || true)"
+    if [ -z "$command_path" ]; then
+      if [ "$command" = "shell" ]; then
+        abort "shell integration not enabled. Run \`rustenv init' for instructions."
+      else
+        abort "no such command \`$command'"
+      fi
+    fi
+
+    shift
+    if [ "${1:-}" = "--help" ]; then
+      exec rustenv-help "$command"
+    else
+      exec "$command_path" "$@"
+    fi
+    ;;
+esac

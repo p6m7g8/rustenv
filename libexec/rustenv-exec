@@ -1,0 +1,18 @@
+#!/bin/bash
+set -e
+
+cmd="${1:-}"
+[ -n "$cmd" ] || { rustenv-help --usage exec >&2; exit 1; }
+
+version="$(rustenv-version-name)"
+cmd_path="$(rustenv-which "$cmd")"
+cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+
+shift
+if [ "$version" != "system" ]; then
+  prefix="$(rustenv-prefix "$version")"
+  export RUSTUP_TOOLCHAIN="$version"
+  export PATH="$prefix/bin:$cargo_home/bin:$PATH"
+fi
+
+exec -a "$cmd" "$cmd_path" "$@"

@@ -1,0 +1,6 @@
+shims/
+test/
+versions/
+.DS_Store
+.rustup/
+version

@@ -1,0 +1,36 @@
+#!/bin/bash
+set -e
+
+version="${1:-}"
+shell="${RUSTENV_SHELL:-${SHELL##*/}}"
+
+if [ -z "$version" ]; then
+  if [ -z "${RUSTENV_VERSION:-}" ]; then
+    echo "rustenv: no shell-specific version configured" >&2
+    exit 1
+  fi
+  echo "echo \"\$RUSTENV_VERSION\""
+  exit 0
+fi
+
+if [ "$version" = "--unset" ]; then
+  case "$shell" in
+    fish)
+      echo 'set -e RUSTENV_VERSION'
+      ;;
+    *)
+      echo 'unset RUSTENV_VERSION'
+      ;;
+  esac
+  exit 0
+fi
+
+rustenv-prefix "$version" >/dev/null
+case "$shell" in
+  fish)
+    echo "set -gx RUSTENV_VERSION \"$version\""
+    ;;
+  *)
+    echo "export RUSTENV_VERSION=\"$version\""
+    ;;
+esac

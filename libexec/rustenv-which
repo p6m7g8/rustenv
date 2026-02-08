@@ -1,0 +1,41 @@
+#!/bin/bash
+set -e
+
+remove_from_path() {
+  local remove="$1"
+  local out=":${PATH}:"
+  local prev=''
+  while [ "$prev" != "$out" ]; do
+    prev="$out"
+    out="${out//:$remove:/:}"
+  done
+  out="${out%:}"
+  echo "${out#:}"
+}
+
+cmd="${1:-}"
+[ -n "$cmd" ] || { rustenv-help --usage which >&2; exit 1; }
+cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+
+version="${RUSTENV_VERSION:-$(rustenv-version-name)}"
+if [ "$version" = "system" ]; then
+  cmd_path="$(PATH="$(remove_from_path "$RUSTENV_ROOT/shims"):${RUSTENV_ORIG_PATH:-}" command -v "$cmd" || true)"
+else
+  prefix="$(rustenv-prefix "$version")"
+  cmd_path=""
+  if [ -x "$prefix/bin/$cmd" ]; then
+    cmd_path="$prefix/bin/$cmd"
+  elif [ -x "$cargo_home/bin/$cmd" ]; then
+    cmd_path="$cargo_home/bin/$cmd"
+  fi
+fi
+
+if [ -x "${cmd_path:-}" ]; then
+  echo "$cmd_path"
+elif [ "$version" != "system" ] && ! rustenv-prefix "$version" >/dev/null 2>&1; then
+  echo "rustenv: version \`$version' is not installed (set by $(rustenv-version-origin))" >&2
+  exit 1
+else
+  echo "rustenv: $cmd: command not found" >&2
+  exit 127
+fi

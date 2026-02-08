@@ -1,0 +1,12 @@
+#!/bin/bash
+set -e
+
+version="${1:-}"
+version_file="$RUSTENV_ROOT/version"
+mkdir -p "$RUSTENV_ROOT"
+
+if [ -n "$version" ]; then
+  rustenv-version-file-write "$version_file" "$version"
+else
+  rustenv-version-file-read "$version_file" || echo system
+fi

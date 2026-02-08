@@ -1,0 +1,30 @@
+#!/bin/bash
+set -e
+
+if [ -n "${1:-}" ]; then
+  version="$1"
+else
+  version="${RUSTENV_VERSION:-$(rustenv-version-name)}"
+fi
+
+rustup_home="${RUSTUP_HOME:-$HOME/.rustup}"
+
+if [ "$version" = "system" ]; then
+  system_cmd="$(PATH="${RUSTENV_ORIG_PATH:-$PATH}" command -v rustc || true)"
+  [ -n "$system_cmd" ] || system_cmd="$(PATH="${RUSTENV_ORIG_PATH:-$PATH}" command -v cargo || true)"
+  if [ -z "$system_cmd" ]; then
+    echo "rustenv: system version not found in PATH" >&2
+    exit 1
+  fi
+  echo "${system_cmd%/bin/*}"
+  exit 0
+fi
+
+if [ -d "$rustup_home/toolchains/$version" ]; then
+  echo "$rustup_home/toolchains/$version"
+elif [ -d "$RUSTENV_ROOT/versions/$version" ]; then
+  echo "$RUSTENV_ROOT/versions/$version"
+else
+  echo "rustenv: version \`$version' not installed" >&2
+  exit 1
+fi

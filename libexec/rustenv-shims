@@ -1,0 +1,17 @@
+#!/bin/bash
+set -e
+
+short=''
+if [ "${1:-}" = "--short" ]; then
+  short=1
+fi
+
+mkdir -p "$RUSTENV_ROOT/shims"
+for f in "$RUSTENV_ROOT/shims"/*; do
+  [ -e "$f" ] || continue
+  if [ -n "$short" ]; then
+    echo "${f##*/}"
+  else
+    echo "$f"
+  fi
+done | sort

@@ -1,0 +1,28 @@
+#!/bin/bash
+set -e
+
+prefix="rustenv-"
+if [ "${1:-}" = "--sh" ]; then
+  prefix="rustenv-sh-"
+elif [ "${1:-}" = "--no-sh" ]; then
+  :
+fi
+
+seen=''
+IFS=':'
+for p in $PATH; do
+  [ -n "$p" ] || continue
+  for f in "$p"/${prefix}*; do
+    [ -x "$f" ] || continue
+    name="${f##*/}"
+    name="${name#rustenv-}"
+    name="${name#sh-}"
+    case " $seen " in
+      *" $name "*) ;;
+      *)
+        seen="$seen $name"
+        echo "$name"
+        ;;
+    esac
+  done
+done | sort

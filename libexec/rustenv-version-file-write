@@ -1,0 +1,13 @@
+#!/bin/bash
+set -e
+
+file="$1"
+version="$2"
+
+if [ -z "$file" ] || [ -z "$version" ]; then
+  rustenv-help --usage version-file-write >&2
+  exit 1
+fi
+
+rustenv-prefix "$version" >/dev/null
+printf '%s\n' "$version" > "$file"

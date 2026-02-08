@@ -1,0 +1,14 @@
+#!/bin/bash
+set -e
+
+file="$1"
+if [ -s "$file" ]; then
+  IFS=$' \t\r\n'
+  read -r version _ < "$file" || true
+  if [ "$version" = ".." ] || [[ "$version" == */* ]]; then
+    echo "rustenv: invalid version in \`$file'" >&2
+    exit 1
+  fi
+  [ -n "$version" ] && { echo "$version"; exit 0; }
+fi
+exit 1

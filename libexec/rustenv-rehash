@@ -1,0 +1,54 @@
+#!/bin/bash
+set -e
+
+shim_dir="$RUSTENV_ROOT/shims"
+cargo_home="${CARGO_HOME:-$HOME/.cargo}"
+mkdir -p "$shim_dir"
+
+tmp="$(mktemp "$shim_dir/.rustenv-shim.XXXXXX")"
+cat > "$tmp" <<'SH'
+#!/bin/bash
+set -e
+program="${0##*/}"
+exec rustenv exec "$program" "$@"
+SH
+chmod +x "$tmp"
+
+known=''
+register() {
+  local n="$1"
+  case " $known " in
+    *" $n "*) ;;
+    *) known="$known $n" ;;
+  esac
+}
+
+while IFS= read -r v; do
+  [ -n "$v" ] || continue
+  p="$(rustenv-prefix "$v" 2>/dev/null || true)"
+  [ -d "$p/bin" ] || continue
+  for f in "$p/bin"/*; do
+    [ -x "$f" ] || continue
+    register "${f##*/}"
+  done
+done < <(rustenv-versions --bare)
+
+for f in "$cargo_home/bin"/*; do
+  [ -x "$f" ] || continue
+  register "${f##*/}"
+done
+
+for name in $known; do
+  cp "$tmp" "$shim_dir/$name"
+done
+
+for f in "$shim_dir"/*; do
+  [ -e "$f" ] || continue
+  name="${f##*/}"
+  case " $known " in
+    *" $name "*) ;;
+    *) rm -f "$f" ;;
+  esac
+done
+
+rm -f "$tmp"

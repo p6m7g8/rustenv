@@ -1,0 +1,21 @@
+#!/bin/bash
+set -e
+
+if [ -n "${RUSTENV_VERSION:-}" ]; then
+  version="$RUSTENV_VERSION"
+else
+  version_file="$(rustenv-version-file)"
+  version="$(rustenv-version-file-read "$version_file" 2>/dev/null || true)"
+fi
+
+if [ -z "$version" ] || [ "$version" = "system" ]; then
+  echo system
+  exit 0
+fi
+
+if rustenv-prefix "$version" >/dev/null 2>&1; then
+  echo "$version"
+else
+  echo "rustenv: version \`$version' is not installed (set by $(rustenv-version-origin))" >&2
+  exit 1
+fi

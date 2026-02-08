@@ -1,0 +1,11 @@
+#!/bin/bash
+set -e
+
+version_name="$(rustenv-version-name)"
+version_origin="$(rustenv-version-origin)"
+
+if [ "$version_origin" = "$RUSTENV_ROOT/version" ] && [ ! -e "$version_origin" ]; then
+  echo "$version_name"
+else
+  echo "$version_name (set by $version_origin)"
+fi

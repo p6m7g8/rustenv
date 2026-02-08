@@ -1,0 +1,21 @@
+#!/bin/bash
+set -e
+
+target_dir="${1:-$RUSTENV_DIR}"
+
+find_local_version_file() {
+  local root="$1"
+  while :; do
+    if [ -s "$root/.rust-version" ]; then
+      echo "$root/.rust-version"
+      return 0
+    fi
+    [ -n "$root" ] || break
+    [ "$root" = "/" ] && break
+    root="${root%/*}"
+    [ -n "$root" ] || root='/'
+  done
+  return 1
+}
+
+find_local_version_file "$target_dir" || echo "$RUSTENV_ROOT/version"

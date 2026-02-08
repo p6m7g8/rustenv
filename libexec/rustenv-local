@@ -1,0 +1,16 @@
+#!/bin/bash
+set -e
+
+version="${1:-}"
+if [ "$version" = "--unset" ]; then
+  rm -f .rust-version
+elif [ -n "$version" ]; then
+  rustenv-version-file-write .rust-version "$version"
+else
+  if version_file="$(rustenv-version-file "$PWD")" && [ "$version_file" != "$RUSTENV_ROOT/version" ]; then
+    rustenv-version-file-read "$version_file"
+  else
+    echo "rustenv: no local version configured for this directory" >&2
+    exit 1
+  fi
+fi
