@@ -12,7 +12,7 @@ seen=''
 IFS=':'
 for p in $PATH; do
   [ -n "$p" ] || continue
-  for f in "$p"/${prefix}*; do
+  for f in "$p"/"${prefix}"*; do
     [ -x "$f" ] || continue
     name="${f##*/}"
     name="${name#rustenv-}"
